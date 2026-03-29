@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Reimbursement App
 
-## Getting Started
+A expense reimbursement tool. Employees submit expenses, managers approve them, and admins control everything.
 
-First, run the development server:
+Built with Next.js, Prisma, PostgreSQL, NextAuth, Tailwind CSS, Zod validation.
 
+---
+
+## What it does
+
+- Company and admin account are created together on signup
+- Admin creates employees and managers, sets who reports to whom
+- Admin defines approval rules — who approves what, in what order
+- Employees submit expense claims in any currency
+- Amounts are auto-converted to the company's base currency
+- Managers see pending approvals in their dashboard and can approve or reject with a comment
+- Employees can upload a photo of a receipt and the form fills itself out using OCR
+- Everyone can change their own password
+
+---
+
+
+## Roles
+
+**Admin** — full access. Creates users, sets roles, configures approval rules, sees all expenses, can approve anything.
+
+**Manager** — approves and rejects expenses assigned to them. Can also submit their own expenses, which go to the admin or another assigned approver.
+
+**Employee** — submits expenses, tracks status, views approval history.
+
+---
+
+
+Clone the repo and install dependencies.
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/yourusername/reimbursement-app.git
+cd reimbursement-app
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy the example env file and fill in your values.
+```bash
+cp .env.example .env
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Run the database migrations.
+```bash
+npx prisma migrate dev --name init
+npx prisma generate
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Start the dev server.
+```bash
+npm run dev
+```
 
-## Learn More
+Go to `http://localhost:3000/signup` to create your company and admin account.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
+```
+app/
+  api/          — all backend route handlers
+  admin/        — admin pages (users, approval rules, expenses)
+  approvals/    — manager approval queue
+  expenses/     — employee expense submission and history
+  login/
+  signup/
+components/
+  ui/           — Badge, Card, StatCard
+  Navbar.tsx
+  Providers.tsx
+lib/
+  auth.ts
+  prisma.ts
+  session.ts
+prisma/
+  schema.prisma
+types/
+  next-auth.d.ts
+middleware.ts
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---

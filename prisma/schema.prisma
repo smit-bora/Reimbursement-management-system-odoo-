@@ -1,0 +1,131 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+model Company {
+  id       String @id @default(cuid())
+  name     String
+  country  String
+  currency String // e.g. "INR", "USD"
+  users    User[]
+  approvalRules ApprovalRule[]
+  expenses Expense[]
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(EMPLOYEE)
+  companyId String
+  managerId String?
+
+  company   Company  @relation(fields: [companyId], references: [id])
+  manager   User?    @relation("ManagerRelation", fields: [managerId], references: [id])
+  reports   User[]   @relation("ManagerRelation")
+
+  expenses         Expense[]        @relation("SubmittedBy")
+  approvalActions  ExpenseApproval[] @relation("ApproverActions")
+  approvalRules    ApprovalRuleApprover[]
+
+  createdAt DateTime @default(now())
+}
+
+enum ExpenseStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Expense {
+  id              String        @id @default(cuid())
+  description     String
+  category        String
+  date            DateTime
+  paidBy          String
+  remarks         String?
+  
+  amount          Float         // original amount entered by employee
+  currency        String        // currency employee entered (e.g. "USD")
+  convertedAmount Float?        // in company's base currency
+  
+  status          ExpenseStatus @default(DRAFT)
+  receiptUrl      String?
+  
+  submittedById   String
+  companyId       String
+  
+  submittedBy     User          @relation("SubmittedBy", fields: [submittedById], references: [id])
+  company         Company       @relation(fields: [companyId], references: [id])
+  
+  approvals       ExpenseApproval[]
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model ExpenseApproval {
+  id          String         @id @default(cuid())
+  expenseId   String
+  approverId  String
+  sequence    Int            // 0 = manager, 1,2,3... = rule approvers
+  status      ApprovalStatus @default(PENDING)
+  comment     String?
+  decidedAt   DateTime?
+  isRequired  Boolean        @default(false)
+
+  expense     Expense        @relation(fields: [expenseId], references: [id])
+  approver    User           @relation("ApproverActions", fields: [approverId], references: [id])
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
+model ApprovalRule {
+  id                    String   @id @default(cuid())
+  description           String
+  companyId             String
+  userId                String   // which employee this rule is for
+  managerId             String?  // override manager for this rule
+  isManagerApprover     Boolean  @default(false)
+  isSequential          Boolean  @default(false) // sequence matters?
+  minApprovalPercentage Float?   // e.g. 60 for 60%
+
+  company    Company  @relation(fields: [companyId], references: [id])
+  approvers  ApprovalRuleApprover[]
+
+  createdAt  DateTime @default(now())
+}
+
+model ApprovalRuleApprover {
+  id             String  @id @default(cuid())
+  approvalRuleId String
+  userId         String
+  sequence       Int
+  isRequired     Boolean @default(false) // if true, their approval alone approves it
+
+  rule     ApprovalRule @relation(fields: [approvalRuleId], references: [id])
+  user     User         @relation(fields: [userId], references: [id])
+}
